@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Продуктики</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #22223a;
+    --surface-hover: #2a2a45;
+    --accent: #e94560;
+    --accent-soft: rgba(233, 69, 96, 0.15);
+    --green: #4ecca3;
+    --green-soft: rgba(78, 204, 163, 0.15);
+    --text: #eaeaea;
+    --text-dim: #8888a0;
+    --text-done: #555570;
+    --border: #333355;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 420px;
+    margin: 0 auto;
+    -webkit-font-smoothing: antialiased;
+  }
+  .header {
+    background: linear-gradient(135deg, var(--surface) 0%, #1e1e35 100%);
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--accent); }
+  .header-stats { display: flex; gap: 16px; font-size: 13px; color: var(--text-dim); }
+  .header-stats .count { font-weight: 700; color: var(--text); }
+  .family-avatars { display: flex; gap: 6px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2px solid var(--bg); }
+  .avatar.max { background: var(--accent-soft); color: var(--accent); }
+  .avatar.sveta { background: var(--green-soft); color: var(--green); }
+  .input-area {
+    padding: 12px 20px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center;
+    position: sticky; top: 85px; z-index: 99;
+  }
+  .input-field {
+    flex: 1; background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; color: var(--text);
+    font-family: 'Nunito', sans-serif; font-size: 15px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+  .input-field::placeholder { color: var(--text-dim); }
+  .btn-add {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
+    border: none; color: white; font-size: 22px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s; flex-shrink: 0;
+  }
+  .btn-add:active { transform: scale(0.92); }
+  .section-label {
+    padding: 12px 20px 8px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim);
+  }
+  .item {
+    display: flex; align-items: center; padding: 14px 20px; gap: 14px;
+    cursor: pointer; transition: background 0.15s;
+    border-bottom: 1px solid rgba(51, 51, 85, 0.4);
+    user-select: none; -webkit-user-select: none;
+  }
+  .item:active { background: var(--surface-hover); }
+  .checkbox {
+    width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; font-size: 14px;
+  }
+  .item.done .checkbox { background: var(--green); border-color: var(--green); }
+  .item-content { flex: 1; min-width: 0; }
+  .item-name { font-size: 16px; font-weight: 600; transition: all 0.2s; }
+  .item.done .item-name { text-decoration: line-through; color: var(--text-done); }
+  .item-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .item-delete {
+    width: 28px; height: 28px; border-radius: 8px; background: transparent;
+    border: none; color: var(--text-dim); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.4; transition: opacity 0.2s; flex-shrink: 0;
+  }
+  .item-delete:active { opacity: 1; color: var(--accent); }
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 420px; padding: 12px 20px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 60%, transparent);
+    display: flex; justify-content: center;
+  }
+  .btn-clear {
+    padding: 10px 20px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--border); color: var(--text-dim);
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-clear:active { background: var(--surface-hover); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+  .spacer { height: 80px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>&#x1F6D2; &#x0421;&#x0435;&#x043C;&#x0435;&#x0439;&#x043D;&#x044B;&#x0439; <span>&#x0421;&#x043F;&#x0438;&#x0441;&#x043E;&#x043A;</span></h1>
+    <div class="family-avatars">
+      <div class="avatar max">&#x041C;</div>
+      <div class="avatar sveta">&#x0421;</div>
+    </div>
+  </div>
+  <div class="header-stats">
+    <span>&#x041A;&#x0443;&#x043F;&#x0438;&#x0442;&#x044C;: <span class="count" id="remaining">0</span></span>
+    <span>&#x041A;&#x0443;&#x043F;&#x043B;&#x0435;&#x043D;&#x043E;: <span class="count" id="bought">0</span></span>
+  </div>
+</div>
+
+<div class="input-area">
+  <input class="input-field" id="newItem" type="text" placeholder="&#x0414;&#x043E;&#x0431;&#x0430;&#x0432;&#x0438;&#x0442;&#x044C; &#x043F;&#x0440;&#x043E;&#x0434;&#x0443;&#x043A;&#x0442;...">
+  <button class="btn-add" id="addBtn">+</button>
+</div>
+
+<div id="itemsList"></div>
+
+<div class="spacer"></div>
+
+<div class="bottom-bar">
+  <button class="btn-clear" id="clearBoughtBtn">&#x1F5D1; &#x041E;&#x0447;&#x0438;&#x0441;&#x0442;&#x0438;&#x0442;&#x044C; &#x043A;&#x0443;&#x043F;&#x043B;&#x0435;&#x043D;&#x043D;&#x043E;&#x0435;</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function() {
+  var SUPABASE_URL = 'https://rqlcfbzjkztgsqzddwze.supabase.co';
+  var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxbGNmYnpqa3p0Z3NxemRkd3plIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0ODAxMjIsImV4cCI6MjA5MTA1NjEyMn0.PucRM7Krq_ko48hv9RDf-TnDIa6qcIuW7p0R4Zw09tg';
+
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+  var userName = user ? user.first_name : 'Guest';
+  var userId = user ? user.id : 0;
+
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  function escapeHtml(str) {
+    var d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function formatTime(dateStr) {
+    if (!dateStr) return '';
+    var d = new Date(dateStr);
+    var now = new Date();
+    var isToday = d.toDateString() === now.toDateString();
+    var time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    if (isToday) return time;
+    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + time;
+  }
+
+  function renderItems(items) {
+    var toBuy = items.filter(function(i) { return !i.is_bought; });
+    var bought = items.filter(function(i) { return i.is_bought; });
+    document.getElementById('remaining').textContent = toBuy.length;
+    document.getElementById('bought').textContent = bought.length;
+    var el = document.getElementById('itemsList');
+    el.innerHTML = '';
+    if (items.length === 0) {
+      el.innerHTML = '<div class="empty-state"><div class="emoji">&#x1F6D2;</div><p>&#x0421;&#x043F;&#x0438;&#x0441;&#x043E;&#x043A; &#x043F;&#x0443;&#x0441;&#x0442;.<br>&#x0414;&#x043E;&#x0431;&#x0430;&#x0432;&#x044C;&#x0442;&#x0435; &#x043F;&#x0440;&#x043E;&#x0434;&#x0443;&#x043A;&#x0442;&#x044B;!</p></div>';
+      return;
+    }
+    if (toBuy.length > 0) {
+      var sec = document.createElement('div');
+      sec.className = 'section-label';
+      sec.textContent = '\u041d\u0443\u0436\u043d\u043e \u043a\u0443\u043f\u0438\u0442\u044c';
+      el.appendChild(sec);
+      toBuy.forEach(function(item) {
+        var div = document.createElement('div');
+        div.className = 'item';
+        div.onclick = function() { toggleItem(item.id, true); };
+        div.innerHTML = '<div class="checkbox"></div><div class="item-content"><div class="item-name">' + escapeHtml(item.name) + '</div><div class="item-meta">' + escapeHtml(item.added_by || '') + ' \u2022 ' + formatTime(item.created_at) + '</div></div>';
+        var del = document.createElement('button');
+        del.className = 'item-delete';
+        del.textContent = '\u2715';
+        del.onclick = function(e) { e.stopPropagation(); deleteItem(item.id); };
+        div.appendChild(del);
+        el.appendChild(div);
+      });
+    }
+    if (bought.length > 0) {
+      var sec2 = document.createElement('div');
+      sec2.className = 'section-label';
+      sec2.textContent = '\u2713 \u041a\u0443\u043f\u043b\u0435\u043d\u043e';
+      el.appendChild(sec2);
+      bought.forEach(function(item) {
+        var meta = (item.bought_by ? item.bought_by : '') + (item.bought_at ? ' \u2022 ' + formatTime(item.bought_at) : '');
+        var div = document.createElement('div');
+        div.className = 'item done';
+        div.onclick = function() { toggleItem(item.id, false); };
+        div.innerHTML = '<div class="checkbox">\u2713</div><div class="item-content"><div class="item-name">' + escapeHtml(item.name) + '</div><div class="item-meta">' + escapeHtml(meta) + '</div></div>';
+        var del = document.createElement('button');
+        del.className = 'item-delete';
+        del.textContent = '\u2715';
+        del.onclick = function(e) { e.stopPropagation(); deleteItem(item.id); };
+        div.appendChild(del);
+        el.appendChild(div);
+      });
+    }
+  }
+
+  function loadItems() {
+    sb.from('items').select('*').order('is_bought').order('created_at', { ascending: true })
+      .then(function(result) {
+        if (result.error) { console.error(result.error); return; }
+        renderItems(result.data || []);
+      });
+  }
+
+  function toggleItem(id, markBought) {
+    var upd = markBought
+      ? { is_bought: true, bought_by: userName, bought_at: new Date().toISOString() }
+      : { is_bought: false, bought_by: null, bought_at: null };
+    sb.from('items').update(upd).eq('id', id).then(function() { loadItems(); });
+  }
+
+  function addItems() {
+    var input = document.getElementById('newItem');
+    var text = input.value.trim();
+    if (!text) return;
+    var names = text.split(/[,\n]/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+    var items = names.map(function(name) {
+      return { name: name.charAt(0).toUpperCase() + name.slice(1), added_by: userName, added_by_tg_id: userId };
+    });
+    sb.from('items').insert(items).then(function() { input.value = ''; loadItems(); });
+  }
+
+  function deleteItem(id) {
+    sb.from('items').delete().eq('id', id).then(function() { loadItems(); });
+  }
+
+  function clearBought() {
+    sb.from('items').delete().eq('is_bought', true).then(function() { loadItems(); });
+  }
+
+  loadItems();
+  document.getElementById('addBtn').addEventListener('click', addItems);
+  document.getElementById('newItem').addEventListener('keypress', function(e) { if (e.key === 'Enter') addItems(); });
+  document.getElementById('clearBoughtBtn').addEventListener('click', clearBought);
+
+  sb.channel('items-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, function() { loadItems(); })
+    .subscribe();
+})();
+</script>
+</body>
+</html>
